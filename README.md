@@ -1,1 +1,1 @@
-# Mahjongbot
+# Mahjongbot engine
