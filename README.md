@@ -1,4 +1,4 @@
-# Mahjongbot engine
+# Mahjongbot Competition
 
 Welcome to Warwick Mahjong Society MAHJONGBOT TOURNAMENT
 
