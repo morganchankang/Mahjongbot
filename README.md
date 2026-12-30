@@ -14,7 +14,7 @@ maximum 13 faan win (8192 points)
 
 
 
-FAAN
+FAAN COUNTING
 
 --- Winning Hands ---
 
