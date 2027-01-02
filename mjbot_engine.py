@@ -1,5 +1,6 @@
 import random
 
+
 class Game:
     round = 0
 
@@ -190,32 +191,32 @@ class Game:
                                 while honours in hand:
                                     hand.remove(honours)# removes all the honours that r tripleted/konged
 
-                        for honour in self.winds + self.dragons: #if theres honours that arent tripleted: false
-                            if honour in hand:
-                                return None
-                # check if smallest suit is a triplet or run
-                while len(hand) > 0:
+                    # check if smallest suit is a triplet or run
+                    while len(hand) > 0:
 
-                    smallest = hand[0] # find smallest suit (this block)
-                    for stile in hand:
-                        if int(stile[1]) < int(smallest[1]):
-                            smallest = stile
+                        if any(t[0] in "WD" for t in hand):   # if a honour is left skip trying this pair
+                            break 
 
-                    if hand.count(smallest) >= 3: # find tripet cus if theres more than 3 theres at least a pong there
-                        for n in range (3):
-                            hand.remove(smallest) 
+                        smallest = hand[0] # find smallest suit (this block)
+                        for stile in hand:
+                            if int(stile[1]) < int(smallest[1]):
+                                smallest = stile
 
-                    else: # if no triplets: try runs
-                        s_suit = smallest[0]
-                        s_n = smallest[1]
+                        if hand.count(smallest) >= 3: # find tripet cus if theres more than 3 theres at least a pong there
+                            for n in range (3):
+                                hand.remove(smallest) 
 
-                        if (s_suit + str(int(s_n) +  1)) in hand and (s_suit + str(int(s_n) + 2)) in hand:
-                            hand.remove(s_suit + str(int(s_n) +  1))
-                            hand.remove(s_suit + str(int(s_n) +  2))
-                            hand.remove(smallest)  # its 4 lines ik its chopped sybau
-                        else:
-                            break # exit inner while loop - stop checking
-                            # this player cant hu with this particular pair
+                        else: # if no triplets: try runs
+                            s_suit = smallest[0]
+                            s_n = smallest[1]
+
+                            if (s_suit + str(int(s_n) +  1)) in hand and (s_suit + str(int(s_n) + 2)) in hand:
+                                hand.remove(s_suit + str(int(s_n) +  1))
+                                hand.remove(s_suit + str(int(s_n) +  2))
+                                hand.remove(smallest)  # its 4 lines ik its chopped sybau
+                            else:
+                                break # exit inner while loop - stop checking
+                                # this player cant hu with this particular pair
 
 
                     if len(hand) < 1: # if it passed screening
@@ -243,29 +244,33 @@ class Game:
                         while honours in hand:
                             hand.remove(honours)# removes all the honours that r tripleted/konged
  
-        # check if smallest suit is a triplet or run
-        while len(hand) > 0:
+            # check if smallest suit is a triplet or run
+            while len(hand) > 0:
 
-            smallest = hand[0] # find smallest suit (this block)
-            for stile in hand:
-                if int(stile[1]) < int(smallest[1]):
-                    smallest = stile
 
-            if hand.count(smallest) >= 3: # find tripet cus if theres more than 3 theres at least a pong there
-                for n in range (3):
-                    hand.remove(smallest) 
+                if any(t[0] in "WD" for t in hand):   # if a honour is left skip trying this pair
+                    break 
 
-            else: # if no triplets: try runs
-                s_suit = smallest[0]
-                s_n = smallest[1]
+                smallest = hand[0] # find smallest suit (this block)
+                for stile in hand:
+                    if int(stile[1]) < int(smallest[1]):
+                        smallest = stile
 
-                if (s_suit + str(int(s_n) +  1)) in hand and (s_suit + str(int(s_n) + 2)) in hand:
-                    hand.remove(s_suit + str(int(s_n) +  1))
-                    hand.remove(s_suit + str(int(s_n) +  2))
-                    hand.remove(smallest)  # its 4 lines ik its chopped sybau
-                else:
-                    break # exit inner while loop - stop checking
-                    # this player cant hu
+                if hand.count(smallest) >= 3: # find tripet cus if theres more than 3 theres at least a pong there
+                    for n in range (3):
+                        hand.remove(smallest) 
+
+                else: # if no triplets: try runs
+                    s_suit = smallest[0]
+                    s_n = smallest[1]
+
+                    if (s_suit + str(int(s_n) +  1)) in hand and (s_suit + str(int(s_n) + 2)) in hand:
+                        hand.remove(s_suit + str(int(s_n) +  1))
+                        hand.remove(s_suit + str(int(s_n) +  2))
+                        hand.remove(smallest)  # its 4 lines ik its chopped sybau
+                    else:
+                        break # exit inner while loop - stop checking
+                        # this player cant hu
 
             if len(hand) < 1: # if it passed screening
                 if self.faan_count(players_turn, True, None) >= 3: # self_draw = True , extra_tile = False
@@ -561,10 +566,11 @@ class Game:
             snap.update(extra)
             self.history.append(snap)
 
+
     def play(self):
         self.history = []
 
-        self.Bots = [Bot1(), Bot1(), Bot1(), Bot1()]
+        self.Bots = [Harambot(), Aggrobot(), Stupidlbot(), Normalbot()]
         self.points = [0,0,0,0]
         self.round = 0
 
@@ -589,7 +595,8 @@ class Game:
 
                 self.history.append([self.Bots + self.points])
                 self.snapshot(players_turn, 'self draw', Final=True, winner=players_turn)
-                return self.history
+                continue
+
             self.snapshot(players_turn, 'drew')
             while len(self.wall) > 0:
 
@@ -602,7 +609,7 @@ class Game:
                     self.points[players_turn] -= payout # last discarder has to pay winner
 
                     self.snapshot(hu_player, 'hu', Final=True, winner=players_turn)
-                    return (self.history)
+                    break
                 else:
                     if (kong_player := self.kong_check(players_turn)) is not None: 
                         players_turn = kong_player
@@ -634,14 +641,15 @@ class Game:
 
                                     self.history.append([self.Bots + self.points])
                                     self.snapshot(players_turn, 'self draw', Final=True, winner=players_turn)
-                                    return self.history
+                                    break
 
             #its a draw
-            self.snapshot(players_turn, 'draw', Final=True, winner=None)
-            self.history.append([self.Bots + self.points])
+            if len(self.wall) == 0:
+                self.snapshot(players_turn, 'draw', Final=True, winner=None)
+                self.history.append([self.Bots + self.points])
         return (self.history)
 
-class Bot1:
+class Harambot:
     def hu(self,tile):
         return True
     
@@ -686,6 +694,137 @@ class Bot1:
     def self_draw(self):
         return True
 
+class Aggrobot:
+    def hu(self,tile):
+        return True
+    
+    def discard(self, hand, *table):
+        # suit to collect: the one we hold most of, counting our shown tiles
+        mine = list(hand)
+        if table:                              # (discards, shown, me), if passed
+            shown, me = table[1], table[2]
+            mine += shown[me]
+        target = max("SBC", key=lambda s: sum(t[0] == s for t in mine))
+
+        def value(t):
+            copies = hand.count(t)
+            score = 4 * (copies - 1)           # keep pairs and triplets
+            if t[0] in "SBC":
+                n = int(t[1])
+                for d, points in ((-2, 1), (-1, 2), (1, 2), (2, 1)):
+                    if t[0] + str(n + d) in hand:
+                        score += points        # keep near-runs
+                if t[0] == target:
+                    score += 5                 # strongly keep the main suit
+            else:
+                score += 2                     # honours fit a one-suit hand
+                if t[0] == "D" and copies >= 2:
+                    score += 2                 # a dragon triplet adds faan
+            return score
+
+        return min(hand, key=value)
+    
+    def pong(self,tile):
+        #placeholder for your algorithm to decide whether to pong
+        '''given tile, returns true or false'''
+        return True # always pong
+    def kong(self):
+        #placeholder for your algorithm to decide whether to kong
+        '''given tile, returns true or false'''
+        return True # always kong
+    def chi(self, runs):
+        #placeholder for your algorithm to decide whether to chi
+        '''is given a list of runs, returns number in the list to choose, or None if not to chi'''
+
+        #return none if not to chi
+        return 0 # always take the first chi option
+    def self_draw(self):
+        return True
+
+class Normalbot:
+    def hu(self,tile):
+        return True
+    
+    def discard(self, hand, *table):
+        # tiles visible on the table, if discard_tile passes them in
+        seen = table[0] + [t for s in table[1] for t in s] if table else []
+
+        def left(t):                          # copies still unseen
+            return max(0, 4 - hand.count(t) - seen.count(t))
+
+        def value(t):
+            copies = hand.count(t)
+            score = {1: 0, 2: 6}.get(copies, 12)      # pair or triplet
+            if copies < 3:
+                score += 0.5 * left(t)                # chance to improve
+
+            if t[0] in "SBC":
+                s, n = t[0], int(t[1])
+                def has(d):
+                    return s + str(n + d) in hand
+
+                if (has(-2) and has(-1)) or (has(-1) and has(1)) or (has(1) and has(2)):
+                    score += 10                       # part of a complete run
+                else:
+                    waits = [0]
+                    for d in (-2, -1, 1, 2):
+                        if has(d):
+                            if abs(d) == 2:           # needs the middle tile
+                                needed = [n + d // 2]
+                            else:                     # needs either end
+                                needed = [n + min(0, d) - 1, n + max(0, d) + 1]
+                            waits.append(1 + 0.5 * sum(left(s + str(x))
+                                                       for x in needed if 1 <= x <= 9))
+                    score += max(waits)
+
+                # among lone tiles, middle numbers are more flexible than 1s and 9s
+                score += 0.1 * sum(left(s + str(x))
+                                   for x in range(max(1, n - 2), min(9, n + 2) + 1) if x != n)
+            return score
+
+        return min(hand, key=value)
+    
+    def pong(self,tile):
+        #placeholder for your algorithm to decide whether to pong
+        '''given tile, returns true or false'''
+        return True # always pong
+    def kong(self):
+        #placeholder for your algorithm to decide whether to kong
+        '''given tile, returns true or false'''
+        return True # always kong
+    def chi(self, runs):
+        #placeholder for your algorithm to decide whether to chi
+        '''is given a list of runs, returns number in the list to choose, or None if not to chi'''
+
+        #return none if not to chi
+        return 0 # always take the first chi option
+    def self_draw(self):
+        return True
+
+class Stupidlbot:
+    def hu(self,tile):
+        return True
+
+    def discard(self, hand, *table):
+        return random.choice(hand)
+    
+    def pong(self,tile):
+        #placeholder for your algorithm to decide whether to pong
+        '''given tile, returns true or false'''
+        return True # always pong
+    def kong(self):
+        #placeholder for your algorithm to decide whether to kong
+        '''given tile, returns true or false'''
+        return True # always kong
+    def chi(self, runs):
+        #placeholder for your algorithm to decide whether to chi
+        '''is given a list of runs, returns number in the list to choose, or None if not to chi'''
+
+        #return none if not to chi
+        return 0 # always take the first chi option
+    def self_draw(self):
+        return True
+    
 class Viewer:
     """
     Plays `matches` full matches (one game.play() each, 4 hands), lets you step
@@ -751,6 +890,7 @@ class Viewer:
 
         self.steps, self.hand_starts, self.i = [], [], 0
         self.match_starts = {}
+        self.names = []                       # filled in from game.Bots
         self.results = [[0, 0, 0, 0]]          # each bot's total after every hand
 
         for m in range(1, self.matches + 1):
@@ -787,6 +927,7 @@ class Viewer:
             snap = dict(game.history[-1])
             snap["round"] = game.round
             snap["points"] = list(game.points)
+            snap["bots"] = list(game.Bots)    # who is in each seat
             w = snap.get("winner")
             if w is not None:
                 self_draw = snap["action"] == "self draw"
@@ -806,6 +947,13 @@ class Viewer:
         if records:
             self.match_starts[m] = len(self.steps)
         totals = list(self.results[-1])
+        if records:
+            # label each bot, numbering them if two share a name
+            order = records[0]["bots"]
+            plain = [getattr(b, "name", type(b).__name__) for b in order]
+            labels = [n if plain.count(n) == 1 else "%s %d" % (n, plain[:k + 1].count(n))
+                      for k, n in enumerate(plain)]
+            self.names = self.names or labels
         prev, current, hand_no = None, 0, 0
 
         for snap in records:
@@ -814,12 +962,11 @@ class Viewer:
                 self.hand_starts.append(len(self.steps))
 
             step = self._make_step(snap, prev, current)
-            # seats rotate by one each hand, so work out which bot sits in each seat
-            step["bots"] = [(seat + snap["round"] - 1) % 4 for seat in range(4)]
+            step["bots"] = [self.names.index(labels[order.index(b)]) for b in snap["bots"]]
             step["points"] = [totals[bot] + snap["points"][seat] for seat, bot in enumerate(step["bots"])]
             step["where"] = "Match %d/%d   Hand %d/4" % (m, self.matches, hand_no)
             if step["winner"] is not None:
-                step["text"] = "Bot %d: %s" % (step["bots"][step["winner"]] + 1, step["text"])
+                step["text"] = "%s: %s" % (self.names[step["bots"][step["winner"]]], step["text"])
             self.steps.append(step)
 
             if snap.get("Final"):
@@ -1031,7 +1178,7 @@ class Viewer:
         self.canvas.create_rectangle(8, y0, self.W - 8, y0 + self.PANEL_H,
                                      fill=self.PANEL, outline=outline, width=width)
         bot = s["bots"][p]
-        self._text(18, y0 + 6, "Bot %d" % (bot + 1), 13, self.BOT_COLORS[bot], True)
+        self._text(18, y0 + 6, self.names[bot], 10, self.BOT_COLORS[bot], True)
         self._text(18, y0 + 28, "P%d  %s%s" % (p + 1, self.WIND_NAMES[p], " (dealer)" if p == 0 else ""), 10)
         self._text(18, y0 + 46, "%.1f points" % s["points"][p], 11, "white")
         if is_winner:
@@ -1056,7 +1203,7 @@ class Viewer:
         data = self.results
         hands = len(data) - 1
         self._text(14, 12, "Points after each hand  (%d hands played)" % hands, 16, self.GOLD, True)
-        left, right, top, bottom = 80, self.W - 190, 60, self.H - 60
+        left, right, top, bottom = 80, self.W - 260, 60, self.H - 60
         c.create_rectangle(left, top, right, bottom, fill=self.PANEL, outline="#2f7d52")
 
         values = [v for row in data for v in row]
@@ -1087,7 +1234,8 @@ class Viewer:
                 c.create_line(*points, fill=colour, width=9 - 2 * bot)
             y = top + 20 + bot * 30
             c.create_rectangle(right + 20, y - 6, right + 36, y + 6, fill=colour, outline="")
-            self._text(right + 44, y, "Bot %d:  %.1f" % (bot + 1, data[-1][bot]), 12, "white", anchor="w")
+            self._text(right + 44, y, "%s:  %.1f" % (self.names[bot] if self.names else "-", data[-1][bot]), 11, "white", anchor="w")
+
 
 Viewer(Game, matches=100)
 
