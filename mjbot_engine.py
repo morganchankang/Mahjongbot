@@ -284,271 +284,281 @@ class Game:
 
     def faan_count(self, players_turn, self_draw, extra_tile): # used after check if hu/self_draw is possible 
 
-        hand = self.player_hands[players_turn] + self.player_tiles_shown[players_turn]
-        if extra_tile is not None:
-            hand = hand + [extra_tile]
-        faan = 0
+            hand = self.player_hands[players_turn] + self.player_tiles_shown[players_turn]
+            if extra_tile is not None:
+                hand = hand + [extra_tile]
+            faan = 0
+
+            reasons = self.faan_reasons = []
+            def add(name, points):
+                reasons.append("%s +%d" % (name, points))
+                return points
 
 
-        earned_flowers = []
-        for tile in self.player_tiles_shown[players_turn]:
-            if tile in self.flowersA + self.flowersB:
-                earned_flowers.append(tile)
+            earned_flowers = []
+            for tile in self.player_tiles_shown[players_turn]:
+                if tile in self.flowersA + self.flowersB:
+                    earned_flowers.append(tile)
 
-        for flower in earned_flowers:
-            # normal counting flower
-            if flower[2] == str(players_turn+1):
-                faan += 1
-            
-            # if 7 flowers - 3 faan win 
-            n_flowers = 0
+            for flower in earned_flowers:
+                # normal counting flower
+                if flower[2] == str(players_turn+1):
+                    faan += add("Seat flower", 1)
+                
+                # if 7 flowers - 3 faan win 
+                n_flowers = 0
+                for flower in self.flowersA + self.flowersB:
+                    if flower in self.player_tiles_shown[players_turn]:
+                        n_flowers += 1
+                if n_flowers >= 7:
+                    faan += add("Seven flowers", 2) #self draw is added in faan_count 
+                    return faan
+
+            #all concealed = 1 point (these are together)
+            # player_tiles_shown is just flowers = 1 point
+            all_conceal = True
+            no_flowers = True
+            if self.player_tiles_shown[players_turn] is not None:
+                for tile in self.player_tiles_shown[players_turn]:
+                    if tile[0] != 'F':
+                        all_conceal = False
+                    elif tile[0] == 'F':
+                        no_flowers = False
+            if all_conceal:
+                faan += add("Concealed", 1)
+            if no_flowers:
+                faan += add("No flowers", 1)
+
+            #all flowersA or all flowersB = 1 point each
+            all_flowersA = 0
+            for flowers in self.flowersA:
+                if flowers in self.player_tiles_shown[players_turn]:
+                    all_flowersA += 1
+            if all_flowersA == 4:
+                faan += add("All A flowers", 1)
+
+            all_flowersB = 0
+            for flowers in self.flowersB:
+                if flowers in self.player_tiles_shown[players_turn]:
+                    all_flowersB += 1
+            if all_flowersB == 4:
+                faan += add("All B flowers", 1)
+
+
+
+            # removes flowers cus theyve been counted
             for flower in self.flowersA + self.flowersB:
-                if flower in self.player_tiles_shown[players_turn]:
-                    n_flowers += 1
-            if n_flowers >= 7:
-                faan += 2 #self draw is added in faan_count 
+                if flower in hand:
+                    hand.remove(flower) 
+
+            '''hands'''
+            
+            # all tiles are pongs or kongs = 3 points
+            all_triplets = False
+            for tile in hand: 
+                p_hand = hand.copy()
+                #CHECK WITH EVERY PAIR INDIVIDUALLY FOR WIN
+                if p_hand.count(tile) >= 2:
+                    for i in range (2): #removes pair from hand
+                        p_hand.remove(tile) 
+
+                    for t_tile in set(p_hand): # for tiles in [hand - pair] 
+                        if  p_hand.count(t_tile) >= 3:
+                            while t_tile in p_hand:
+                                p_hand.remove(t_tile)# removes all the tiles that r tripleted/konged
+
+                if len(p_hand) < 1: # if it passed screening
+                    all_triplets = True # all tiles are pongs/kongs = 3 point
+
+            if all_triplets:
+                faan += add("All triplets", 3)
+
+            # all tiles are runs (pair can be any) = 1 point
+            for tile in hand:
+                if tile in self.winds + self.dragons:
+                    break
+                else:                
+                    r_hand = hand.copy()
+                    if hand.count(tile) >= 2:
+                        for i in range (2): #removes pair from hand
+                            r_hand.remove(tile)
+                    
+                        while len(r_hand) > 0:
+                            smallest = r_hand[0] # find smallest suit (this block)
+                            for stile in r_hand:
+                                if int(stile[1]) < int(smallest[1]):
+                                    smallest = stile
+                        
+                            s_suit = smallest[0]
+                            s_n = smallest[1]
+
+                            if (s_suit + str(int(s_n) +  1)) in r_hand and (s_suit + str(int(s_n) + 2)) in r_hand:
+                                r_hand.remove(s_suit + str(int(s_n) +  1))
+                                r_hand.remove(s_suit + str(int(s_n) +  2))
+                                r_hand.remove(smallest)  # its 4 lines ik its chopped sybau
+                            else:
+                                break # exit inner while loop - stop checking
+                                # not all_runs with this particular pair
+                            
+                        if len(r_hand) < 1:
+                            faan += add("All runs", 1)
+                            break
+
+            # all 1s, 9s, honours = 1 extra point
+            all_19_honours = True
+            for tile in hand:
+                if tile[1] not in ['1', '9'] and tile not in self.dragons + self.winds:
+                    all_19_honours = False
+            if all_19_honours:  
+                faan += add("1s, 9s and honours", 1)
+
+            
+            # all one suit /w hounours = 3 points
+            # all one suit no honours = 7 points
+            all_one_suit_p = True
+            for tile in hand:
+                if tile in self.dragons + self.winds and tile in hand:
+                    all_one_suit_p = False
+
+            
+            all_one_suit = True
+            c_hand = hand.copy()
+            for tile in self.winds + self.dragons:
+                while tile in c_hand:
+                    c_hand.remove(tile)
+
+            #now c_hand = hand-honours
+            for tile in c_hand:
+                if tile[0] not in c_hand[0][0]:
+                    all_one_suit = False
+
+            if all_one_suit:
+                faan += add("One suit", 3)
+                if all_one_suit_p:
+                    faan += add("No honours", 4)
+
+
+            '''capped at 10'''
+            # only honours
+            all_honours = True
+            
+            for tile in hand:
+                if tile not in self.dragons + self.winds:
+                    all_honours = False
+            if all_honours:
+                reasons.clear()
+                faan = add("All honours", 10)
                 return faan
 
-        #all concealed = 1 point (these are together)
-        # player_tiles_shown is just flowers = 1 point
-        all_conceal = True
-        no_flowers = True
-        if self.player_tiles_shown[players_turn] is not None:
-            for tile in self.player_tiles_shown[players_turn]:
-                if tile[0] != 'F':
-                    all_conceal = False
-                elif tile[0] == 'F':
-                    no_flowers = False
-        if all_conceal:
-            faan += 1
-        if no_flowers:
-            faan += 1
-
-        #all flowersA or all flowersB = 1 point each
-        all_flowersA = 0
-        for flowers in self.flowersA:
-            if flowers in self.player_tiles_shown[players_turn]:
-                all_flowersA += 1
-        if all_flowersA == 4:
-            faan += 1
-
-        all_flowersB = 0
-        for flowers in self.flowersB:
-            if flowers in self.player_tiles_shown[players_turn]:
-                all_flowersB += 1
-        if all_flowersB == 4:
-            faan += 1
+            # triplets of 9s and 1s only - no honours
+            no_honours_19  = True
+            for tile in hand:
+                if tile in self.dragons + self.winds or tile[1] not in [1,9]:
+                    no_honours_19 = False
+            if no_honours_19:
+                reasons.clear()
+                faan = add("All 1s and 9s", 10)
+                return faan
 
 
+            '''capped at 13'''
+            #pungs and kongs of all four winds (aka if theres two or more of [not winds])
+            not_winds = 0
+            for tile in hand:
+                if tile not in self.winds:
+                    not_winds += 1              
+            
+            if not_winds == 2:
+                reasons.clear()
+                faan = add("Four winds", 13)
+                return faan
+            #thirteen orphans
+            orphans = ['B1','C1','S1','B9','C9','S9','D1','D2','D3','W1','W2','W3','W4']
+            if sorted(hand) == sorted(orphans):
+                reasons.clear()
+                faan = add("Thirteen orphans", 13)
+                return faan
+            # four kongs + pair = 18 tiles
+            if len(hand) == 18:
+                reasons.clear()
+                faan = add("Four kongs", 13)
+                return faan
 
-        # removes flowers cus theyve been counted
-        for flower in self.flowersA + self.flowersB:
-            if flower in hand:
-                hand.remove(flower) 
 
-        '''hands'''
-        
-        # all tiles are pongs or kongs = 3 points
-        all_triplets = False
-        for tile in hand: 
-            p_hand = hand.copy()
-            #CHECK WITH EVERY PAIR INDIVIDUALLY FOR WIN
-            if p_hand.count(tile) >= 2:
-                for i in range (2): #removes pair from hand
-                    p_hand.remove(tile) 
+            '''extras'''
 
-                for t_tile in set(p_hand): # for tiles in [hand - pair] 
-                    if  p_hand.count(t_tile) >= 3:
-                        while t_tile in p_hand:
-                            p_hand.remove(t_tile)# removes all the tiles that r tripleted/konged
+            #self_draw = True = 1 point
+            if self_draw:
+                faan += add("Self-draw", 1)
 
-            if len(p_hand) < 1: # if it passed screening
-                all_triplets = True # all tiles are pongs/kongs = 3 point
 
-        if all_triplets:
-            faan += 3
-
-        # all tiles are runs (pair can be any) = 1 point
-        for tile in hand:
-            if tile in self.winds + self.dragons:
-                break
-            else:                
-                r_hand = hand.copy()
-                if hand.count(tile) >= 2:
-                    for i in range (2): #removes pair from hand
-                        r_hand.remove(tile)
-                
-                    while len(r_hand) > 0:
-                        smallest = r_hand[0] # find smallest suit (this block)
-                        for stile in r_hand:
-                            if int(stile[1]) < int(smallest[1]):
-                                smallest = stile
-                    
-                        s_suit = smallest[0]
-                        s_n = smallest[1]
-
-                        if (s_suit + str(int(s_n) +  1)) in r_hand and (s_suit + str(int(s_n) + 2)) in r_hand:
-                            r_hand.remove(s_suit + str(int(s_n) +  1))
-                            r_hand.remove(s_suit + str(int(s_n) +  2))
-                            r_hand.remove(smallest)  # its 4 lines ik its chopped sybau
-                        else:
-                            break # exit inner while loop - stop checking
-                            # not all_runs with this particular pair
+            
+            # dragons that have 3 or more of the same = 1 point each
+            d_hand = hand.copy()
+            for dragon in self.dragons:
+                if  d_hand.count(dragon) >= 3: 
+                    faan += add("Dragon triplet", 1)
+                    while dragon in d_hand:
+                        d_hand.remove(dragon)
                         
-                    if len(r_hand) < 1:
-                        faan += 1
-                        break
+            
 
-        # all 1s, 9s, honours = 1 extra point
-        all_19_honours = True
-        for tile in hand:
-            if tile[1] not in ['1', '9'] and tile not in self.dragons + self.winds:
-                all_19_honours = False
-        if all_19_honours:  
-            faan += 1
-
-        
-        # all one suit /w hounours = 3 points
-        # all one suit no honours = 7 points
-        all_one_suit_p = True
-        for tile in hand:
-            if tile in self.dragons + self.winds and tile in hand:
-                all_one_suit_p = False
-
-        
-        all_one_suit = True
-        c_hand = hand.copy()
-        for tile in self.winds + self.dragons:
-            while tile in c_hand:
-                c_hand.remove(tile)
-
-        #now c_hand = hand-honours
-        for tile in c_hand:
-            if tile[0] not in c_hand[0][0]:
-                all_one_suit = False
-
-        if all_one_suit:
-            faan += 3
-            if all_one_suit_p:
-                faan += 4
-
-
-        '''capped at 10'''
-        # only honours
-        all_honours = True
-        
-        for tile in hand:
-            if tile not in self.dragons + self.winds:
-                all_honours = False
-        if all_honours:
-            faan = 10
-            return faan
-
-        # triplets of 9s and 1s only - no honours
-        no_honours_19  = True
-        for tile in hand:
-            if tile in self.dragons + self.winds or tile[1] not in [1,9]:
-                no_honours_19 = False
-        if no_honours_19:
-            faan = 10
-            return faan
-
-
-        '''capped at 13'''
-        #pungs and kongs of all four winds (aka if theres two or more of [not winds])
-        not_winds = 0
-        for tile in hand:
-            if tile not in self.winds:
-                not_winds += 1              
-        
-        if not_winds == 2:
-            faan = 13
-            return faan
-        #thirteen orphans
-        orphans = ['B1','C1','S1','B9','C9','S9','D1','D2','D3','W1','W2','W3','W4']
-        if sorted(hand) == sorted(orphans):
-            faan = 13
-            return faan
-        # four kongs + pair = 18 tiles
-        if len(hand) == 18:
-            faan = 13
-            return faan
-
-
-        '''extras'''
-
-        #self_draw = True = 1 point
-        if self_draw:
-            faan += 1
-
-
-         
-        # dragons that have 3 or more of the same = 1 point each
-        d_hand = hand.copy()
-        for dragon in self.dragons:
-            if  d_hand.count(dragon) >= 3: 
-                faan += 1
-                while dragon in d_hand:
-                    d_hand.remove(dragon)
-                    
-        
-
-        # triplets of 3 winds + pair of fourth = +6
-        w_hand = hand.copy()
-        w_count = 0
-        for wind in self.winds:
-            if w_hand.count(wind) >= 3:
-                w_count += 1
-                while wind in w_hand:
-                    w_hand.remove(wind)
-        if w_count == 3:
-            for wind in self.winds:
-                if w_hand.count(wind) == 2:
-                    faan += 6
-                    break
-        else:
-            # wind that matches players_turn that have 2 or more of the same = 1 point
-            # wind that matches the round 
+            # triplets of 3 winds + pair of fourth = +6
             w_hand = hand.copy()
-            for tile in w_hand:
-                if tile[0] == 'W': 
-                    if w_hand.count(tile) >= 3 and players_turn + 1 == int(tile[1]):
-                        faan += 1
-                    if w_hand.count(tile) >= 3 and self.round == int(tile[1]):
-                        faan += 1
-                    while tile in w_hand:
-                        w_hand.remove(tile)
+            w_count = 0
+            for wind in self.winds:
+                if w_hand.count(wind) >= 3:
+                    w_count += 1
+                    while wind in w_hand:
+                        w_hand.remove(wind)
+            if w_count == 3:
+                for wind in self.winds:
+                    if w_hand.count(wind) == 2:
+                        faan += add("Three winds and a pair", 6)
+                        break
+            else:
+                # wind that matches players_turn that have 2 or more of the same = 1 point
+                # wind that matches the round 
+                w_hand = hand.copy()
+                for tile in w_hand:
+                    if tile[0] == 'W': 
+                        if w_hand.count(tile) >= 3 and players_turn + 1 == int(tile[1]):
+                            faan += add("Seat wind", 1)
+                        if w_hand.count(tile) >= 3 and self.round == int(tile[1]):
+                            faan += add("Round wind", 1)
+                        while tile in w_hand:
+                            w_hand.remove(tile)
 
 
-        # robbing a kong
-        if not self_draw:
-            if extra_tile is not None:
-                if hand.count(extra_tile) == 4:
-                    faan += 1
-                    
+            # robbing a kong
+            if not self_draw:
+                if extra_tile is not None:
+                    if hand.count(extra_tile) == 4:
+                        faan += add("Robbing a kong", 1)
+                        
 
 
-        # if wall is empty = 1 point
-        if self.wall == []:
-            faan += 1
+            # if wall is empty = 1 point
+            if self.wall == []:
+                faan += add("Last tile", 1)
 
 
-        # all three dragon pung/kong = 5 extra points
-        d_count = 0
-        d_hand = hand.copy()
-        for dragon in self.dragons:
-            if d_hand.count(dragon) >= 3:
-                d_count += 1
-                while dragon in d_hand:
-                    d_hand.remove(dragon)
-        if d_count == 3:
-            faan += 5
+            # all three dragon pung/kong = 5 extra points
+            d_count = 0
+            d_hand = hand.copy()
+            for dragon in self.dragons:
+                if d_hand.count(dragon) >= 3:
+                    d_count += 1
+                    while dragon in d_hand:
+                        d_hand.remove(dragon)
+            if d_count == 3:
+                faan += add("Three dragons", 5)
 
 
-        #if faan > 13:
-            #faan = 13
+            #if faan > 13:
+                #faan = 13
 
-        return faan
+            return faan
 
     def snapshot(self, turn, action, **extra):
             """Save a COPY of the whole table so back/next can show it later."""
@@ -570,7 +580,7 @@ class Game:
     def play(self):
         self.history = []
 
-        self.Bots = [Harambot(), Aggrobot(), Stupidlbot(), Normalbot()]
+        self.Bots = [Harambot(), Aggrobot(), Counterbot(), Normalbot()]
         self.points = [0,0,0,0]
         self.round = 0
 
@@ -801,12 +811,39 @@ class Normalbot:
     def self_draw(self):
         return True
 
-class Stupidlbot:
+class Counterbot:
     def hu(self,tile):
         return True
 
     def discard(self, hand, *table):
-        return random.choice(hand)
+        if not table:                      # can't see the table, so play normally
+            return super().discard(hand)
+        discards, shown, me = table
+        seen = discards + [t for tiles in shown for t in tiles]
+
+        threats = {}                       # suit -> how strongly someone is collecting it
+        for p in range(4):
+            melds = [t for t in shown[p] if t[0] != "F"]
+            suits = {t[0] for t in melds if t[0] in "SBC"}
+            if p != me and len(suits) == 1:
+                suit = suits.pop()
+                threats[suit] = max(threats.get(suit, 0), len(melds) // 3)
+
+        def cost(t):                       # how much we lose by throwing t
+            copies = hand.count(t)
+            keep = {1: 0, 2: 8}.get(copies, 14)
+            unseen = max(0, 4 - copies - seen.count(t))
+            if t[0] in "SBC":
+                n = int(t[1])
+                for d, points in ((-2, 1.5), (-1, 3), (1, 3), (2, 1.5)):
+                    if t[0] + str(n + d) in hand:
+                        keep += points
+                risk = threats.get(t[0], 0) * (1 + unseen)
+            else:
+                risk = max(threats.values(), default=0) * unseen
+            return keep + risk
+
+        return min(hand, key=cost)
     
     def pong(self,tile):
         #placeholder for your algorithm to decide whether to pong
@@ -938,6 +975,11 @@ class Viewer:
                         snap["faan"] = game.faan_count(w, self_draw, None if self_draw else snap["tile"])
                     except Exception as e:
                         print("faan_count failed:", e)
+                try:      # run it again just to collect the reasons for each point
+                    game.faan_count(w, self_draw, None if self_draw else snap["tile"])
+                    snap["reasons"] = list(getattr(game, "faan_reasons", []))
+                except Exception as e:
+                    print("faan_count failed:", e)
             records.append(snap)
 
         game.snapshot = snapshot
@@ -1043,6 +1085,7 @@ class Viewer:
             step["text"] = "Hands dealt - %s (East) begins" % name(turn)
         else:
             step["text"] = "%s %s" % (name(turn), act)
+        step["reasons"] = snap.get("reasons", [])
         return step
 
     def _turn_text(self, snap, prev, p, discarded):
@@ -1157,7 +1200,8 @@ class Viewer:
         colour, size = {"win": (self.GOLD, 16), "draw": ("#ffab91", 15)}.get(s["kind"], ("white", 14))
         self._text(14, 28, s["text"], size, colour, True)
         self._text(14, 54, s["detail"], 12)
-        self._text(14, 76, "  |  ".join(s["warns"])[:190], 10, "#ffb74d")
+        self._text(14, 72, "   ".join(s.get("reasons", [])), 10, self.GOLD)
+        self._text(14, 85, "  |  ".join(s["warns"])[:190], 9, "#ffb74d")
 
         for p in range(4):
             self._draw_player(p, s)
@@ -1235,7 +1279,6 @@ class Viewer:
             y = top + 20 + bot * 30
             c.create_rectangle(right + 20, y - 6, right + 36, y + 6, fill=colour, outline="")
             self._text(right + 44, y, "%s:  %.1f" % (self.names[bot] if self.names else "-", data[-1][bot]), 11, "white", anchor="w")
-
 
 Viewer(Game, matches=100)
 
