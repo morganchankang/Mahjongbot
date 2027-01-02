@@ -46,6 +46,8 @@ all dragon pongs/kongs (removes individual dragon faan)----- +8
 <img width="959" height="548" alt="image" src="https://github.com/user-attachments/assets/42e6ac64-7dc9-453f-839c-bf1e5b1a09ea" />
 <img width="959" height="555" alt="image" src="https://github.com/user-attachments/assets/034c166a-914b-4969-8500-384b54d1b7a8" />
 <img width="959" height="562" alt="image" src="https://github.com/user-attachments/assets/1b267397-9b6f-49f2-b470-75d5e8089d82" />
+<img width="959" height="557" alt="image" src="https://github.com/user-attachments/assets/7cdbb921-7dcc-49c7-aa28-972b52cf7ba4" />
+
 
 
 
